@@ -1,0 +1,1578 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MegaGym - Sistema de Gestión</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuentes (Inter para un look moderno) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Iconos Lucide (similares a los de tus imágenes de referencia) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Configuración de Tailwind y fuente */
+        :root {
+            --primary-color: #f97316; /* Color naranja fuerte para acentos */
+            --dark-bg: #0f172a; /* Azul muy oscuro para fondo principal */
+            --dark-card: #1e293b; /* Gris oscuro para tarjetas/elementos */
+            --text-light: #f8fafc;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-light);
+            min-height: 100vh;
+        }
+        .text-megagym {
+            color: var(--primary-color);
+        }
+        .bg-megagym {
+            background-color: var(--primary-color);
+        }
+        .shadow-megagym {
+            box-shadow: 0 4px 6px -1px rgba(249, 115, 22, 0.1), 0 2px 4px -2px rgba(249, 115, 22, 0.1);
+        }
+
+        /* Estilos para barras de progreso (minimalista) */
+        .progress-bar-container {
+            background-color: var(--dark-card);
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%;
+            transition: width 0.5s ease-in-out;
+        }
+        /* Estilos para el sidebar en mobile */
+        @media (max-width: 767px) {
+            #sidebar-container {
+                position: static;
+                width: 100%;
+                margin-bottom: 1rem;
+            }
+        }
+        /* Estilos para el modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: var(--dark-card);
+            margin: auto;
+            padding: 20px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 800px; /* Ajustado para el modal de registro */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+        }
+    </style>
+</head>
+<body class="selection:bg-megagym selection:text-white">
+
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 p-4 border-b border-gray-800 bg-dark-bg/95 backdrop-blur-sm">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <a href="#" onclick="showPage('goals')" class="text-xl font-extrabold flex items-center">
+                <i data-lucide="dumbbell" class="w-6 h-6 mr-2 text-megagym"></i>
+                <span class="text-white">Mega</span><span class="text-megagym">Gym</span>
+            </a>
+            <div id="nav-actions">
+                <!-- Solo el nombre del usuario de gestión -->
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="min-h-[calc(100vh-64px)] p-4">
+        <div id="app-container" class="max-w-7xl mx-auto">
+            <!-- Las páginas se inyectarán aquí -->
+            <div class="animate-pulse flex space-x-4">
+                <div class="w-64 bg-gray-800 h-96 rounded-xl hidden md:block"></div>
+                <div class="flex-1 space-y-4 py-1">
+                    <div class="h-8 bg-gray-800 rounded w-3/4"></div>
+                    <div class="space-y-3">
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="h-20 bg-gray-800 rounded"></div>
+                            <div class="h-20 bg-gray-800 rounded"></div>
+                            <div class="h-20 bg-gray-800 rounded"></div>
+                        </div>
+                        <div class="h-4 bg-gray-800 rounded w-2/3"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notification (for messages/errors) -->
+    <div id="toast" class="fixed bottom-5 right-5 p-4 rounded-xl shadow-lg bg-green-500 text-white font-semibold z-[110] transition-transform duration-300 transform translate-x-[150%]">
+        Mensaje de prueba.
+    </div>
+    
+
+    <!-- Modal de Edición de Cliente -->
+    <div id="edit-client-modal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center border-b border-gray-700 pb-3 mb-4">
+                <h2 class="text-2xl font-bold">Editar Cliente</h2>
+                <button onclick="closeEditClientModal()" class="text-gray-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <form id="edit-client-form" class="space-y-4">
+                <input type="hidden" id="edit-client-id">
+                <input type="text" id="edit-client-name" placeholder="Nombre Completo" required
+                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                <input type="text" id="edit-client-dni" placeholder="DNI/ID" 
+                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                <input type="email" id="edit-client-email" placeholder="Correo Electrónico" required
+                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                <input type="tel" id="edit-client-phone" placeholder="Teléfono" required
+                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                <input type="date" id="edit-client-dob" placeholder="Fecha de Nacimiento"
+                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white focus:text-white">
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <select id="edit-client-membership" required
+                        class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition text-white">
+                        <option value="Plan Mensual">Plan Mensual</option>
+                        <option value="Plan Trimestral">Plan Trimestral</option>
+                        <option value="Plan Diario">Plan Diario</option>
+                    </select>
+                    <input type="number" id="edit-client-amountPaid" placeholder="Monto Pagado ($)" required step="0.01" min="0"
+                        class="w-1/2 p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                </div>
+                
+                <button type="submit" onclick="handleUpdateClientSubmit(event)" class="w-full p-3 bg-megagym hover:bg-orange-600 text-white font-bold rounded-lg transition duration-200">
+                    <i data-lucide="save" class="w-5 h-5 inline-block mr-1"></i> Guardar Cambios
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Nuevo Modal: Registro de Pago -->
+    <div id="register-payment-modal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center border-b border-gray-700 pb-3 mb-4">
+                <h2 class="text-2xl font-bold">Registrar Pago</h2>
+                <button onclick="closePaymentModal()" class="text-gray-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <form id="payment-form" class="space-y-4" onsubmit="handleRegisterPayment(event)">
+                <input type="hidden" id="payment-client-id">
+                <p class="text-lg font-semibold text-white">Cliente: <span id="payment-client-name" class="text-megagym"></span></p>
+                <p class="text-sm text-gray-400">Deuda actual: <span id="payment-current-due" class="text-red-400 font-bold"></span></p>
+
+                <label for="payment-amount" class="block text-sm font-medium text-gray-400">Monto del Pago (S/.)</label>
+                <input type="number" id="payment-amount" placeholder="Ej: 20.00" required step="0.01" min="0.01"
+                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                
+                <button type="submit" class="w-full p-3 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg transition duration-200">
+                    <i data-lucide="circle-dollar-sign" class="w-5 h-5 inline-block mr-1"></i> Confirmar Pago
+                </button>
+            </form>
+        </div>
+    </div>
+    
+    <!-- NUEVO MODAL DE REGISTRO DE CLIENTE -->
+    <div id="register-client-modal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center border-b border-gray-700 pb-3 mb-4">
+                <h2 class="text-2xl font-bold">Nuevo Cliente</h2>
+                <button onclick="closeRegisterClientModal()" class="text-gray-400 hover:text-white transition">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <p class="text-gray-400 font-semibold mb-4">Información Personal</p>
+            <form id="new-client-form-modal" class="space-y-4" onsubmit="handleNewClientSubmit(event)">
+                
+                <!-- Nombre y DNI -->
+                <div class="grid md:grid-cols-2 gap-4">
+                    <input type="text" id="modal-client-name" placeholder="Nombre Completo *" required
+                        class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                    <input type="text" id="modal-client-dni" placeholder="DNI o Código"
+                        class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                </div>
+                
+                <!-- Email y Teléfono -->
+                <div class="grid md:grid-cols-2 gap-4">
+                    <input type="email" id="modal-client-email" placeholder="Email *" required
+                        class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                    <input type="tel" id="modal-client-phone" placeholder="Teléfono" required
+                        class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                </div>
+                
+                <!-- Fecha de Cumpleaños -->
+                <label for="modal-client-dob" class="block text-sm font-medium text-gray-400">Fecha de Cumpleaños</label>
+                <input type="date" id="modal-client-dob" placeholder="Fecha de Nacimiento"
+                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white focus:text-white" value="">
+                
+                <p class="text-gray-400 font-semibold mb-4 pt-4 border-t border-gray-700">Membresía y Pago</p>
+
+                <!-- Tipo de Membresía y Estado (Simulado) -->
+                <div class="grid md:grid-cols-2 gap-4">
+                    <select id="modal-client-membership" required
+                        class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition text-white">
+                        <option value="" disabled selected>Seleccionar membresía</option>
+                        <option value="Plan Mensual">Plan Mensual</option>
+                        <option value="Plan Trimestral">Plan Trimestral</option>
+                        <option value="Plan Diario">Plan Diario</option>
+                    </select>
+                    <select id="modal-client-status" 
+                        class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition text-white">
+                        <option value="Active">Activo</option>
+                        <option value="Inactive">Inactivo</option>
+                        <option value="Pending">Pendiente</option>
+                    </select>
+                </div>
+                
+                <!-- Pago y Forma de Pago -->
+                <div class="grid md:grid-cols-2 gap-4">
+                    <input type="number" id="modal-client-amountPaid" placeholder="Pago (S/.)" required step="0.01" min="0"
+                        class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                    <select id="modal-client-paymentMethod"
+                        class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition text-white">
+                        <option value="Efectivo">Efectivo</option>
+                        <option value="Tarjeta">Tarjeta</option>
+                        <option value="Transferencia">Transferencia</option>
+                    </select>
+                </div>
+
+                <!-- Fechas de Inicio y Vencimiento -->
+                <div class="grid md:grid-cols-2 gap-4">
+                    <label for="modal-client-startDate" class="block text-sm font-medium text-gray-400">Fecha de Inicio</label>
+                    <label for="modal-client-dueDate" class="block text-sm font-medium text-gray-400">Fecha de Vencimiento</label>
+                    <input type="date" id="modal-client-startDate" required
+                        class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition text-white">
+                    <input type="date" id="modal-client-dueDate" required
+                        class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition text-white">
+                </div>
+                
+                
+                <button type="submit" class="w-full p-3 bg-megagym hover:bg-orange-600 text-white font-bold rounded-lg transition duration-200 mt-6">
+                    <i data-lucide="user-plus" class="w-5 h-5 inline-block mr-1"></i> Registrar Cliente
+                </button>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        // FIX: Se usa 'initializeApp as fbInitializeApp' para evitar conflictos de nombres en algunos entornos.
+        import { initializeApp as fbInitializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        // **IMPORTANTE**: Reintroducir imports de autenticación
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        // **IMPORTANTE**: Se añade getDoc para la función de edición
+        import { getFirestore, doc, getDoc, onSnapshot, collection, query, addDoc, updateDoc, deleteDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // Configuración de Firebase y Variables Globales
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+
+        if (Object.keys(firebaseConfig).length === 0) {
+            console.error("Firebase config is missing. Please ensure __firebase_config is set.");
+            window.db = null; 
+            window.auth = null;
+        } else {
+            try {
+                const app = fbInitializeApp(firebaseConfig); 
+                window.db = getFirestore(app);
+                window.auth = getAuth(app);
+                setLogLevel('Debug');
+            } catch (e) {
+                console.error("Error al inicializar Firebase:", e);
+                window.db = null;
+                window.auth = null;
+            }
+        }
+
+        // Variable para almacenar el ID del usuario actual (será anónimo o por token)
+        window.currentUserId = null;
+        
+        // --- Gestión de Datos (Firestore) ---
+        
+        /**
+         * Obtiene la ruta de la colección para el usuario actual. (Datos PRIVADOS)
+         */
+        function getPrivateCollectionPath(collectionName) {
+            if (!window.currentUserId) return '';
+            // Ruta de datos privados: /artifacts/{appId}/users/{userId}/{collectionName}
+            return `/artifacts/${appId}/users/${window.currentUserId}/${collectionName}`;
+        }
+
+        /**
+         * Obtiene la ruta de la colección para datos compartidos. (Datos PÚBLICOS)
+         */
+        function getPublicCollectionPath(collectionName) {
+            // Ruta de datos públicos: /artifacts/{appId}/public/data/{collectionName}
+            return `/artifacts/${appId}/public/data/${collectionName}`;
+        }
+        
+        /**
+         * Determina la ruta correcta (privada o pública) para una colección dada.
+         */
+        function getCollectionPath(collectionName) {
+            // Clientes, Membresías, Productos y Rutinas son PÚBLICOS para persistencia de datos de gestión
+            const publicCollections = ['clients', 'memberships', 'products', 'routines'];
+            if (publicCollections.includes(collectionName)) {
+                return getPublicCollectionPath(collectionName);
+            }
+            // 'goals' sigue siendo privada
+            return getPrivateCollectionPath(collectionName);
+        }
+
+        /**
+         * Añade un documento a una colección (privada o pública).
+         */
+        window.addDocument = async (collectionName, data, successMessage) => {
+            if (!window.currentUserId || !window.db) {
+                showToast(`Error: Base de datos no disponible.`, 'error');
+                return false;
+            }
+            try {
+                const colPath = getCollectionPath(collectionName);
+                if (!colPath) return false;
+
+                await addDoc(collection(window.db, colPath), {
+                    ...data,
+                    createdAt: serverTimestamp(),
+                });
+                showToast(successMessage, 'success');
+                return true;
+            } catch (error) {
+                console.error(`Error al añadir ${collectionName}: `, error);
+                showToast(`Error al agregar ${collectionName}.`, 'error');
+                return false;
+            }
+        };
+
+        /**
+         * Elimina un documento de una colección (privada o pública).
+         */
+        window.deleteDocument = async (collectionName, docId, successMessage) => {
+            if (!window.currentUserId || !window.db) return;
+            try {
+                const colPath = getCollectionPath(collectionName);
+                if (!colPath) return;
+
+                const docRef = doc(window.db, colPath, docId);
+                await deleteDoc(docRef);
+                showToast(successMessage, 'success');
+            } catch (error) {
+                console.error(`Error al eliminar ${collectionName}: `, error);
+                showToast(`Error al eliminar ${collectionName}.`, 'error');
+            }
+        };
+
+        // --- Lógica Específica para Objetivos ---
+
+        let unsubscribeGoals = null;
+        
+        /**
+         * Actualiza el progreso de un objetivo.
+         */
+        window.updateGoalProgress = async (goalId, newProgress) => {
+            if (!window.currentUserId || !window.db) return;
+            try {
+                const colPath = getCollectionPath('goals');
+                if (!colPath) return;
+
+                const goalDocRef = doc(window.db, colPath, goalId);
+                await updateDoc(goalDocRef, {
+                    progress: Math.min(100, Math.max(0, newProgress)), // Asegura que esté entre 0 y 100
+                });
+                showToast("Progreso actualizado.", 'success');
+            } catch (error) {
+                console.error("Error al actualizar objetivo: ", error);
+                showToast("Error al actualizar progreso.", 'error');
+            }
+        };
+        
+        // --- Lógica Específica para Clientes, Membresías y Productos ---
+
+        let unsubscribeClients = null;
+        let unsubscribeMemberships = null;
+        let unsubscribeProducts = null;
+        let unsubscribeRoutines = null; // Variable de desuscripción para Rutinas
+        
+        /**
+         * Escucha los cambios en una colección y actualiza la UI.
+         */
+        function setupCollectionListener(collectionName, renderFunction, listId) {
+            const listContainer = document.getElementById(listId);
+            if (!listContainer) return null; 
+
+            if (!window.db || !window.currentUserId) {
+                listContainer.innerHTML = `<p class="text-gray-500 text-center mt-10">No se pudieron cargar los ${collectionName}. Base de datos no lista.</p>`;
+                return null;
+            }
+            
+            const colPath = getCollectionPath(collectionName);
+            if (!colPath) {
+                listContainer.innerHTML = `<p class="text-gray-500 text-center mt-10">Ruta de ${collectionName} no disponible.</p>`;
+                return null;
+            }
+            
+            const q = query(collection(window.db, colPath));
+            
+            return onSnapshot(q, (querySnapshot) => {
+                const items = [];
+                querySnapshot.forEach((doc) => {
+                    items.push({ id: doc.id, ...doc.data() });
+                });
+                renderFunction(items, listContainer);
+            }, (error) => {
+                console.error(`Error al obtener ${collectionName}: `, error);
+                listContainer.innerHTML = `<p class="text-red-400 text-center mt-10">Error al cargar ${collectionName}. Inténtalo de nuevo. (${error.code})</p>`;
+            });
+        }
+        
+        // --- Funciones de Renderizado ---
+        
+        function renderGoals(goals, container) {
+            if (goals.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center p-8 bg-gray-800 rounded-xl col-span-full">
+                        <i data-lucide="award" class="w-10 h-10 mx-auto text-megagym mb-4"></i>
+                        <h3 class="text-xl font-semibold">¡Comienza a definir tus metas!</h3>
+                        <p class="text-gray-400 mt-2">Añade tu primer objetivo de fitness.</p>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = goals.sort((a, b) => b.progress - a.progress)
+                    .map(goal => `
+                        <div class="bg-gray-800 p-5 rounded-xl flex flex-col space-y-3 transition duration-150 hover:ring-2 hover:ring-megagym/50">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h4 class="text-lg font-bold">${goal.name}</h4>
+                                    <p class="text-sm text-gray-400">${goal.description}</p>
+                                </div>
+                                <button onclick="deleteDocument('goals', '${goal.id}', 'Objetivo eliminado.')" title="Eliminar Objetivo"
+                                        class="text-red-400 hover:text-red-500 transition ml-4 flex-shrink-0">
+                                    <i data-lucide="trash" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                            
+                            <div class="space-y-2">
+                                <div class="flex justify-between items-center text-sm font-semibold">
+                                    <span>Progreso</span>
+                                    <span class="text-megagym">${goal.progress}%</span>
+                                </div>
+                                <div class="progress-bar-container h-2">
+                                    <div class="progress-bar bg-megagym" style="width: ${goal.progress}%"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Controles de Progreso -->
+                            <div class="flex space-x-2 mt-3">
+                                <button onclick="updateGoalProgress('${goal.id}', ${goal.progress + 10})"
+                                        class="flex-1 p-2 text-sm bg-gray-700 hover:bg-gray-600 rounded-lg transition disabled:opacity-50"
+                                        ${(goal.progress >= 100 || !window.currentUserId) ? 'disabled' : ''}>
+                                    +10%
+                                </button>
+                                <button onclick="updateGoalProgress('${goal.id}', ${goal.progress - 10})"
+                                        class="flex-1 p-2 text-sm bg-gray-700 hover:bg-gray-600 rounded-lg transition disabled:opacity-50"
+                                        ${(goal.progress <= 0 || !window.currentUserId) ? 'disabled' : ''}>
+                                    -10%
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+            }
+            lucide.createIcons();
+        }
+        
+        function renderClients(clients, container) {
+            // Guarda los datos de clientes en una variable global para ser usados por la función de búsqueda
+            window.currentClientsData = clients; 
+            
+            // Re-renderizar después de la carga inicial, o después de aplicar el filtro
+            const searchInput = document.getElementById('client-search');
+            let filteredClients = clients;
+
+            // Lógica de filtrado (se ejecuta aquí si se pasa una lista filtrada o la lista completa)
+            if (searchInput && searchInput.value) {
+                const query = searchInput.value.toLowerCase();
+                filteredClients = clients.filter(client => {
+                    const name = (client.name || '').toLowerCase();
+                    const email = (client.email || '').toLowerCase();
+                    const phone = (client.phone || '').toString().toLowerCase();
+                    const dni = (client.dni || '').toString().toLowerCase(); 
+                    
+                    return name.includes(query) || 
+                           email.includes(query) || 
+                           phone.includes(query) ||
+                           dni.includes(query);
+                });
+            }
+
+
+            if (filteredClients.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 col-span-full text-center py-8">No se encontraron clientes que coincidan con la búsqueda.</p>';
+            } else {
+                container.innerHTML = filteredClients.map(client => {
+                    // --- Lógica de Vencimiento y Deuda (Basada en Simulación) ---
+                    const PLAN_PRICE = 70.00; // Simulación del costo del plan
+                    const amountPaid = client.amountPaid || 0;
+                    const dueAmount = Math.max(0, PLAN_PRICE - amountPaid);
+                    const isDue = dueAmount > 0;
+                    
+                    // Simulación de fecha de vencimiento (para coincidir con la referencia)
+                    const dueDate = '21/12/2025'; 
+                    const dueDateClass = isDue ? 'text-red-400' : 'text-gray-300';
+                    
+                    // Etiqueta de DEUDA/ACTIVO
+                    const statusTag = isDue 
+                        ? `<span class="text-xs font-semibold bg-red-800 text-white px-2 py-1 rounded-md">DEUDA</span>`
+                        : `<span class="text-xs font-semibold bg-green-800 text-white px-2 py-1 rounded-md">ACTIVO</span>`;
+                    
+                    const dni = client.dni || 'N/A';
+                    
+                    return `
+                    <div class="bg-gray-800 p-5 rounded-xl flex flex-col space-y-3 transition duration-150 hover:ring-2 hover:ring-megagym/50">
+                        <!-- Cabecera de la Tarjeta -->
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-lg font-bold">${client.name}</h4>
+                            <div class="flex space-x-2">
+                                <!-- Botón de Registrar Pago (NUEVO) -->
+                                <button onclick="showPaymentModal('${client.id}', '${client.name}', ${dueAmount})" title="Registrar Pago"
+                                        class="text-green-400 hover:text-green-500 transition flex-shrink-0">
+                                    <i data-lucide="circle-dollar-sign" class="w-5 h-5"></i>
+                                </button>
+                                <!-- Botón de Editar -->
+                                <button onclick="showEditClientModal('${client.id}')" title="Editar Cliente"
+                                        class="text-blue-400 hover:text-blue-500 transition flex-shrink-0">
+                                    <i data-lucide="square-pen" class="w-5 h-5"></i>
+                                </button>
+                                <!-- Botón de Eliminar -->
+                                <button onclick="deleteDocument('clients', '${client.id}', 'Cliente eliminado.')" title="Eliminar Cliente"
+                                    class="text-red-400 hover:text-red-500 transition flex-shrink-0">
+                                    <i data-lucide="trash" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Datos de Contacto/ID -->
+                        <p class="text-sm text-gray-400 flex items-center"><i data-lucide="id-card" class="w-4 h-4 mr-2"></i> DNI/ID: ${dni}</p>
+                        <p class="text-sm text-gray-400 flex items-center"><i data-lucide="mail" class="w-4 h-4 mr-2"></i> ${client.email}</p>
+                        <p class="text-sm text-gray-400 flex items-center"><i data-lucide="phone" class="w-4 h-4 mr-2"></i> ${client.phone || 'N/A'}</p>
+                        
+                        <!-- Detalle de Membresía, Deuda y Vencimiento -->
+                        <div class="border-t border-gray-700 pt-3 space-y-2">
+                            
+                            <!-- Membresía -->
+                            <p class="text-sm text-gray-300 font-semibold flex items-center mb-1">
+                                <i data-lucide="credit-card" class="w-4 h-4 mr-2 text-megagym"></i> 
+                                ${client.membership}
+                            </p>
+                            
+                            <!-- Lógica de DEBE y PAGADO -->
+                            <div class="flex items-center text-sm ${isDue ? 'text-red-400 font-semibold' : 'text-gray-400'}">
+                                <i data-lucide="minus-circle" class="w-4 h-4 mr-2"></i>
+                                Debe: ${formatCurrency(dueAmount)}
+                            </div>
+
+                            <p class="text-sm text-gray-400 flex items-center">
+                                <i data-lucide="dollar-sign" class="w-4 h-4 mr-2"></i>
+                                Pagado: ${formatCurrency(amountPaid)}
+                            </p>
+
+
+                            <!-- Vencimiento -->
+                            <p class="flex justify-between items-center text-sm text-gray-300">
+                                <span class="flex items-center">
+                                    <i data-lucide="calendar" class="w-4 h-4 mr-2"></i>
+                                    Vence:
+                                </span>
+                                <span class="${dueDateClass} font-semibold">${dueDate}</span>
+                            </p>
+                            
+                        </div>
+
+                        <!-- Etiqueta ACTIVO/DEUDA en el pie -->
+                        <div class="flex justify-start pt-2">
+                            ${statusTag}
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+            }
+            lucide.createIcons();
+        }
+        
+        // NUEVA función para filtrar y re-renderizar la lista
+        window.filterClients = () => {
+            const clients = window.currentClientsData || []; // Usa la lista completa guardada al cargar
+            const container = document.getElementById('clients-list');
+            
+            if (!container) return; // Si la página no está cargada, sale
+
+            // El cuerpo del filtro se encuentra en renderClients, simplemente lo llamamos para que se aplique.
+            renderClients(clients, container);
+        };
+
+
+        function renderMemberships(memberships, container) {
+            if (memberships.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 col-span-full text-center py-8">Aún no hay planes de membresía.</p>';
+            } else {
+                container.innerHTML = memberships.map(m => `
+                    <div class="bg-gray-800 p-5 rounded-xl flex flex-col space-y-4 transition duration-150 hover:ring-2 hover:ring-megagym/50">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-xl font-bold text-megagym">${m.name}</h4>
+                            <button onclick="deleteDocument('memberships', '${m.id}', 'Membresía eliminada.')" title="Eliminar Plan"
+                                class="text-gray-500 hover:text-red-500 transition ml-4 flex-shrink-0">
+                                <i data-lucide="trash" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <p class="text-3xl font-extrabold">$${parseFloat(m.price).toFixed(2)} <span class="text-sm font-normal text-gray-400">/${m.durationDays} días</span></p>
+                        <p class="text-gray-400">${m.description}</p>
+                        <span class="text-xs font-semibold bg-blue-900 text-blue-300 px-2 py-1 rounded-full w-fit">Activo</span>
+                    </div>
+                `).join('');
+            }
+            lucide.createIcons();
+        }
+        
+        function renderProducts(products, container) {
+             if (products.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 col-span-full text-center py-8">Aún no hay productos en inventario.</p>';
+            } else {
+                container.innerHTML = products.map(p => `
+                    <div class="bg-gray-800 p-5 rounded-xl flex flex-col space-y-3 transition duration-150 hover:ring-2 hover:ring-megagym/50">
+                        <div class="flex items-center justify-between">
+                            <h4 class="text-lg font-bold">${p.name}</h4>
+                            <span class="text-xl font-extrabold text-green-400">$${parseFloat(p.price).toFixed(2)}</span>
+                        </div>
+                        <p class="text-sm text-gray-400">${p.description}</p>
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-gray-400">Stock: <span class="font-semibold">${p.stock}</span></span>
+                            <button onclick="deleteDocument('products', '${p.id}', 'Producto eliminado.')" title="Eliminar Producto"
+                                class="text-gray-500 hover:text-red-500 transition ml-4 flex-shrink-0">
+                                <i data-lucide="trash" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                        <span class="text-xs font-semibold bg-purple-900 text-purple-300 px-2 py-1 rounded-full w-fit">${p.category}</span>
+                    </div>
+                `).join('');
+            }
+            lucide.createIcons();
+        }
+
+        // Función de renderizado simple para Rutinas (solo estructura)
+        function renderRoutines(routines, container) {
+            if (routines.length === 0) {
+                container.innerHTML = '<p class="text-gray-400 col-span-full text-center py-8">Aún no hay rutinas creadas.</p>';
+            } else {
+                // Renderizado simple de rutinas, puedes expandir esto después
+                container.innerHTML = routines.map(r => `
+                    <div class="bg-gray-800 p-5 rounded-xl transition duration-150 hover:ring-2 hover:ring-megagym/50">
+                        <h4 class="text-xl font-bold">${r.name}</h4>
+                        <p class="text-sm text-gray-400 mt-1">Enfoque: ${r.focus}</p>
+                        <p class="text-sm text-gray-300 mt-2">${r.description.substring(0, 100)}...</p>
+                        <button onclick="deleteDocument('routines', '${r.id}', 'Rutina eliminada.')" title="Eliminar Rutina"
+                            class="text-red-400 hover:text-red-500 transition mt-3 text-xs font-semibold">
+                            Eliminar
+                        </button>
+                    </div>
+                `).join('');
+            }
+            lucide.createIcons();
+        }
+
+        // Función de renderizado de Reportes (solo tarjetas de KPIs)
+        function renderReports(reports, container) {
+            // No necesita lógica de listener en sí, solo muestra KPIs fijos para la estructura
+            container.innerHTML = `
+                <div class="grid md:grid-cols-3 gap-6">
+                    <!-- KPI 1: Ventas Totales -->
+                    <div class="bg-gray-800 p-5 rounded-xl flex items-center space-x-4 transition duration-150 hover:ring-2 hover:ring-megagym/50">
+                        <i data-lucide="dollar-sign" class="w-8 h-8 p-2 rounded-full bg-green-900 text-green-400"></i>
+                        <div>
+                            <p class="text-sm text-gray-400">Ventas (Últimos 30 días)</p>
+                            <p class="text-3xl font-extrabold text-white">$12,450</p>
+                        </div>
+                    </div>
+                    <!-- KPI 2: Clientes Activos -->
+                    <div class="bg-gray-800 p-5 rounded-xl flex items-center space-x-4 transition duration-150 hover:ring-2 hover:ring-megagym/50">
+                        <i data-lucide="users" class="w-8 h-8 p-2 rounded-full bg-blue-900 text-blue-400"></i>
+                        <div>
+                            <p class="text-sm text-gray-400">Clientes Activos</p>
+                            <p class="text-3xl font-extrabold text-white">174</p>
+                        </div>
+                    </div>
+                    <!-- KPI 3: Membresías por Vencer -->
+                    <div class="bg-gray-800 p-5 rounded-xl flex items-center space-x-4 transition duration-150 hover:ring-2 hover:ring-megagym/50">
+                        <i data-lucide="calendar-off" class="w-8 h-8 p-2 rounded-full bg-red-900 text-red-400"></i>
+                        <div>
+                            <p class="text-sm text-gray-400">Membresías por Vencer (7 días)</p>
+                            <p class="text-3xl font-extrabold text-white">12</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-10 bg-dark-card p-6 rounded-xl shadow-xl">
+                    <h3 class="text-2xl font-bold mb-4 flex items-center">
+                        <i data-lucide="activity" class="w-6 h-6 mr-2 text-megagym"></i>
+                        Flujo de Caja y Rendimiento
+                    </h3>
+                    <p class="text-gray-400">Aquí se mostrarían gráficos y tablas detalladas de finanzas y retención de clientes.</p>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        // --- Lógica del Modal de Edición de Clientes ---
+        
+        window.closeEditClientModal = () => {
+            document.getElementById('edit-client-modal').style.display = 'none';
+        }
+
+        window.showEditClientModal = async (clientId) => {
+            if (!window.db) return;
+            
+            const colPath = getCollectionPath('clients');
+            if (!colPath) return;
+
+            try {
+                const docRef = doc(window.db, colPath, clientId);
+                const docSnap = await getDoc(docRef);
+
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    // Rellenar el formulario del modal
+                    document.getElementById('edit-client-id').value = clientId;
+                    document.getElementById('edit-client-name').value = data.name || '';
+                    document.getElementById('edit-client-dni').value = data.dni || ''; // Rellenar DNI
+                    document.getElementById('edit-client-email').value = data.email || '';
+                    document.getElementById('edit-client-phone').value = data.phone || '';
+                    document.getElementById('edit-client-dob').value = data.dob || '';
+                    document.getElementById('edit-client-membership').value = data.membership || '';
+                    document.getElementById('edit-client-amountPaid').value = data.amountPaid || 0;
+
+                    // Mostrar el modal
+                    document.getElementById('edit-client-modal').style.display = 'flex';
+                    lucide.createIcons();
+                } else {
+                    showToast("Cliente no encontrado.", 'error');
+                }
+            } catch (error) {
+                console.error("Error al cargar datos del cliente para editar:", error);
+                showToast("Error al cargar datos.", 'error');
+            }
+        }
+
+        window.handleUpdateClientSubmit = async (e) => {
+            e.preventDefault();
+            if (!window.db) return;
+            
+            const clientId = document.getElementById('edit-client-id').value;
+            const colPath = getCollectionPath('clients');
+            
+            if (!clientId || !colPath) return;
+
+            const updatedData = {
+                name: document.getElementById('edit-client-name').value.trim(),
+                dni: document.getElementById('edit-client-dni').value.trim(), // Actualizar DNI
+                email: document.getElementById('edit-client-email').value.trim(),
+                phone: document.getElementById('edit-client-phone').value.trim(),
+                dob: document.getElementById('edit-client-dob').value,
+                membership: document.getElementById('edit-client-membership').value.trim(),
+                amountPaid: parseFloat(document.getElementById('edit-client-amountPaid').value),
+            };
+
+            try {
+                const docRef = doc(window.db, colPath, clientId);
+                await updateDoc(docRef, updatedData);
+                showToast("Cliente actualizado con éxito.", 'success');
+                closeEditClientModal();
+            } catch (error) {
+                console.error("Error al actualizar cliente:", error);
+                showToast("Error al guardar los cambios del cliente.", 'error');
+            }
+        }
+        
+        // --- Lógica del Modal de Pago ---
+
+        window.closePaymentModal = () => {
+            document.getElementById('register-payment-modal').style.display = 'none';
+            document.getElementById('payment-form').reset();
+        }
+
+        window.showPaymentModal = async (clientId, clientName, currentDue) => {
+             if (!window.db) return;
+
+            document.getElementById('payment-client-id').value = clientId;
+            document.getElementById('payment-client-name').textContent = clientName;
+            document.getElementById('payment-current-due').textContent = formatCurrency(currentDue);
+            
+            document.getElementById('register-payment-modal').style.display = 'flex';
+            lucide.createIcons();
+        }
+
+        window.handleRegisterPayment = async (e) => {
+            e.preventDefault();
+            if (!window.db) return;
+            
+            const clientId = document.getElementById('payment-client-id').value;
+            const paymentAmount = parseFloat(document.getElementById('payment-amount').value);
+            const colPath = getCollectionPath('clients');
+            
+            if (!clientId || !colPath || isNaN(paymentAmount) || paymentAmount <= 0) {
+                showToast("Monto de pago inválido.", 'error');
+                return;
+            }
+
+            try {
+                // 1. Obtener el documento actual del cliente para ver el monto pagado
+                const docRef = doc(window.db, colPath, clientId);
+                const docSnap = await getDoc(docRef);
+
+                if (!docSnap.exists()) {
+                     showToast("Error: Cliente no encontrado.", 'error');
+                     return;
+                }
+                
+                const currentData = docSnap.data();
+                const currentAmountPaid = currentData.amountPaid || 0;
+                
+                // 2. Calcular el nuevo monto total pagado
+                const newAmountPaid = currentAmountPaid + paymentAmount;
+
+                // 3. Actualizar Firestore
+                await updateDoc(docRef, {
+                    amountPaid: newAmountPaid,
+                    // Opcional: registrar la transacción si fuera necesario
+                });
+                
+                showToast(`Pago de ${formatCurrency(paymentAmount)} registrado.`, 'success');
+                closePaymentModal();
+
+            } catch (error) {
+                console.error("Error al registrar pago:", error);
+                showToast("Error al registrar el pago. Inténtalo de nuevo.", 'error');
+            }
+        }
+
+        // Función auxiliar para formatear moneda (disponible globalmente para modals)
+        function formatCurrency(amount) {
+            const num = parseFloat(amount);
+            return isNaN(num) ? 'S/. 0.00' : `S/. ${num.toFixed(2)}`;
+        }
+
+        // NUEVAS FUNCIONES PARA EL MODAL DE REGISTRO DE CLIENTES
+        window.showRegisterClientModal = () => {
+             // Limpiar formulario y abrir modal
+            document.getElementById('new-client-form-modal').reset();
+            // Simular fecha actual para Fecha de Inicio
+            document.getElementById('modal-client-startDate').valueAsDate = new Date(); 
+            // Simular fecha de vencimiento 30 días después
+            const futureDate = new Date();
+            futureDate.setDate(futureDate.getDate() + 30);
+            document.getElementById('modal-client-dueDate').valueAsDate = futureDate; 
+            
+            document.getElementById('register-client-modal').style.display = 'flex';
+            lucide.createIcons();
+        }
+        
+        window.closeRegisterClientModal = () => {
+             document.getElementById('register-client-modal').style.display = 'none';
+        }
+
+
+        // --- Vistas (Páginas) ---
+        const PAGES = {
+             home: {
+                title: "Bienvenido a MegaGym",
+                icon: "home",
+                content: `
+                    <div class="py-16 px-4 text-center min-h-[calc(100vh-140px)] flex flex-col justify-center items-center">
+                        <i data-lucide="dumbbell" class="w-20 h-20 mx-auto text-megagym mb-6"></i>
+                        <h1 class="text-5xl font-extrabold text-white mb-4">Transforma Tu Rutina con MegaGym</h1>
+                        <p class="text-xl text-gray-400 max-w-2xl mx-auto mb-8">
+                            Accede a nuestro sistema de gestión para clientes, membresías y rutinas personalizadas. 
+                            Solo para personal autorizado.
+                        </p>
+                        <button onclick="showAuthModal()" class="p-4 px-8 text-lg bg-megagym hover:bg-orange-600 text-white font-bold rounded-lg transition duration-200 shadow-xl shadow-megagym/50">
+                            <i data-lucide="lock" class="w-5 h-5 inline-block mr-2"></i> Iniciar Sesión / Registrarme
+                        </button>
+                        
+                        <div class="mt-16 text-gray-500 text-sm">
+                            <p>Esta es la página de aterrizaje (Landing Page) de tu gimnasio. El contenido del dashboard está protegido.</p>
+                        </div>
+                    </div>
+                `,
+                sidebar: false // No se muestra en el sidebar
+            },
+            goals: {
+                title: "Mis Objetivos",
+                icon: "trending-up",
+                content: `
+                    <div class="py-10 px-4">
+                        <h1 class="text-4xl font-extrabold mb-2">Mi Dashboard</h1>
+                        <p class="text-gray-400 mb-8">Gestiona tus objetivos personales de fitness.</p>
+
+                        <div class="mb-10 bg-dark-card p-6 rounded-xl shadow-xl">
+                            <h2 class="text-2xl font-bold mb-4 flex items-center">
+                                <i data-lucide="list-checks" class="w-6 h-6 mr-2 text-megagym"></i>
+                                Crear Nuevo Objetivo
+                            </h2>
+                            <form id="new-goal-form" class="space-y-4" onsubmit="handleNewGoalSubmit(event)">
+                                <input type="text" id="goal-name" placeholder="Nombre del Objetivo (Ej: Levantar 100kg en sentadilla)" required
+                                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                                <textarea id="goal-description" placeholder="Descripción breve (Ej: Meta para fin de año)"
+                                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white" rows="2"></textarea>
+                                
+                                <button type="submit" class="p-3 bg-megagym hover:bg-orange-600 text-white font-bold rounded-lg transition duration-200">
+                                    <i data-lucide="plus" class="w-5 h-5 inline-block mr-1"></i> Añadir Objetivo
+                                </button>
+                            </form>
+                        </div>
+
+                        <h2 class="text-3xl font-bold mb-6 flex items-center">
+                            <i data-lucide="trending-up" class="w-6 h-6 mr-2 text-megagym"></i>
+                            Objetivos Activos
+                        </h2>
+                        <div id="goals-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <!-- Los objetivos se renderizarán aquí -->
+                            <div class="animate-pulse bg-gray-800 p-5 rounded-xl h-40"></div>
+                            <div class="animate-pulse bg-gray-800 p-5 rounded-xl h-40"></div>
+                            <div class="animate-pulse bg-gray-800 p-5 rounded-xl h-40"></div>
+                        </div>
+                    </div>
+                `,
+                sidebar: true
+            },
+            clients: {
+                title: "Gestión de Clientes",
+                icon: "users",
+                content: `
+                    <div class="py-10 px-4">
+                        <!-- Cabecera con Botón Flotante -->
+                        <div class="flex justify-between items-center mb-2">
+                            <h1 class="text-4xl font-extrabold">Clientes</h1>
+                            <button onclick="showRegisterClientModal()" id="btn-open-new-client-form"
+                                class="p-3 flex items-center bg-megagym hover:bg-orange-600 text-white font-bold rounded-lg transition duration-200 shadow-lg shadow-megagym/50">
+                                <i data-lucide="plus" id="new-client-form-icon" class="w-5 h-5 mr-1"></i> 
+                                Nuevo Cliente
+                            </button>
+                        </div>
+                        <p class="text-gray-400 mb-8">Administra la lista de tus miembros activos e inactivos.</p>
+
+                        <!-- Barra de Búsqueda -->
+                        <div class="mb-8 relative">
+                            <i data-lucide="search" class="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" id="client-search" placeholder="Buscar por nombre, DNI, email o teléfono..." 
+                                class="w-full p-3 pl-10 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white"
+                                oninput="window.filterClients()">
+                        </div>
+
+                        <h2 class="text-3xl font-bold mb-6 flex items-center">
+                            <i data-lucide="user-check" class="w-6 h-6 mr-2 text-megagym"></i>
+                            Clientes Activos
+                        </h2>
+                        <div id="clients-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <!-- La lista de clientes se renderizará aquí -->
+                            <div class="animate-pulse bg-gray-800 p-5 rounded-xl h-32"></div>
+                            <div class="animate-pulse bg-gray-800 p-5 rounded-xl h-32"></div>
+                        </div>
+                    </div>
+                `,
+                sidebar: true
+            },
+            memberships: {
+                title: "Planes de Membresía",
+                icon: "wallet",
+                content: `
+                    <div class="py-10 px-4">
+                        <h1 class="text-4xl font-extrabold mb-2">Membresías</h1>
+                        <p class="text-gray-400 mb-8">Define los planes y precios de acceso a tu gimnasio.</p>
+
+                        <div class="mb-10 bg-dark-card p-6 rounded-xl shadow-xl">
+                            <h2 class="text-2xl font-bold mb-4 flex items-center">
+                                <i data-lucide="circle-dollar-sign" class="w-6 h-6 mr-2 text-megagym"></i>
+                                Crear Nuevo Plan
+                            </h2>
+                            <form id="new-membership-form" class="space-y-4" onsubmit="handleNewMembershipSubmit(event)">
+                                <input type="text" id="membership-name" placeholder="Nombre del Plan (Ej: Trimestral)" required
+                                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                                <div class="flex space-x-4">
+                                    <input type="number" id="membership-price" placeholder="Precio ($)" required step="0.01" min="0"
+                                        class="w-1/2 p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                                    <input type="number" id="membership-duration" placeholder="Duración (días)" required min="1"
+                                        class="w-1/2 p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                                </div>
+                                <textarea id="membership-description" placeholder="Descripción breve"
+                                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white" rows="2"></textarea>
+                                
+                                <button type="submit" class="p-3 bg-megagym hover:bg-orange-600 text-white font-bold rounded-lg transition duration-200">
+                                    <i data-lucide="plus" class="w-5 h-5 inline-block mr-1"></i> Añadir Plan
+                                </button>
+                            </form>
+                        </div>
+
+                        <h2 class="text-3xl font-bold mb-6 flex items-center">
+                            <i data-lucide="list" class="w-6 h-6 mr-2 text-megagym"></i>
+                            Planes Disponibles
+                        </h2>
+                        <div id="memberships-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <!-- Los planes de membresía se renderizarán aquí -->
+                            <div class="animate-pulse bg-gray-800 p-5 rounded-xl h-48"></div>
+                            <div class="animate-pulse bg-gray-800 p-5 rounded-xl h-48"></div>
+                        </div>
+                    </div>
+                `,
+                sidebar: true
+            },
+            products: {
+                title: "Inventario de Productos",
+                icon: "package",
+                content: `
+                    <div class="py-10 px-4">
+                        <h1 class="text-4xl font-extrabold mb-2">Productos</h1>
+                        <p class="text-gray-400 mb-8">Gestiona tu inventario de suplementos y accesorios.</p>
+
+                        <div class="mb-10 bg-dark-card p-6 rounded-xl shadow-xl">
+                            <h2 class="text-2xl font-bold mb-4 flex items-center">
+                                <i data-lucide="package-plus" class="w-6 h-6 mr-2 text-megagym"></i>
+                                Agregar Nuevo Producto
+                            </h2>
+                            <form id="new-product-form" class="space-y-4" onsubmit="handleNewProductSubmit(event)">
+                                <input type="text" id="product-name" placeholder="Nombre del Producto (Ej: Proteína Whey)" required
+                                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                                <div class="grid grid-cols-3 gap-4">
+                                    <input type="number" id="product-price" placeholder="Precio ($)" required step="0.01" min="0"
+                                        class="col-span-1 p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                                    <input type="number" id="product-stock" placeholder="Stock" required min="0"
+                                        class="col-span-1 p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                                    <select id="product-category" required
+                                        class="col-span-1 p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition text-white">
+                                        <option value="" disabled selected>Categoría...</option>
+                                        <option value="Suplementos">Suplementos</option>
+                                        <option value="Accesorios">Accesorios</option>
+                                        <option value="Bebidas">Bebidas</option>
+                                        <option value="Ropa">Ropa</option>
+                                    </select>
+                                </div>
+                                <textarea id="product-description" placeholder="Descripción breve"
+                                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white" rows="2"></textarea>
+                                
+                                <button type="submit" class="p-3 bg-megagym hover:bg-orange-600 text-white font-bold rounded-lg transition duration-200">
+                                    <i data-lucide="package-plus" class="w-5 h-5 inline-block mr-1"></i> Añadir Producto
+                                </button>
+                            </form>
+                        </div>
+
+                        <h2 class="text-3xl font-bold mb-6 flex items-center">
+                            <i data-lucide="boxes" class="w-6 h-6 mr-2 text-megagym"></i>
+                            Inventario Actual
+                        </h2>
+                        <div id="products-list" class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                            <!-- La lista de productos se renderizará aquí -->
+                            <div class="animate-pulse bg-gray-800 p-5 rounded-xl h-40"></div>
+                            <div class="animate-pulse bg-gray-800 p-5 rounded-xl h-40"></div>
+                        </div>
+                    </div>
+                `,
+                sidebar: true
+            },
+            routines: {
+                title: "Gestión de Rutinas",
+                icon: "dumbbell",
+                content: `
+                    <div class="py-10 px-4">
+                        <h1 class="text-4xl font-extrabold mb-2">Rutinas</h1>
+                        <p class="text-gray-400 mb-8">Crea y asigna planes de entrenamiento a tus clientes.</p>
+
+                        <div class="mb-10 bg-dark-card p-6 rounded-xl shadow-xl">
+                            <h2 class="text-2xl font-bold mb-4 flex items-center">
+                                <i data-lucide="list-plus" class="w-6 h-6 mr-2 text-megagym"></i>
+                                Crear Nueva Rutina
+                            </h2>
+                            <form id="new-routine-form" class="space-y-4" onsubmit="handleNewRoutineSubmit(event)">
+                                <input type="text" id="routine-name" placeholder="Nombre de la Rutina (Ej: Full Body Nivel 1)" required
+                                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white">
+                                <select id="routine-focus" required
+                                        class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition text-white">
+                                    <option value="" disabled selected>Enfoque principal...</option>
+                                    <option value="Fuerza">Fuerza</option>
+                                    <option value="Cardio">Cardio</option>
+                                    <option value="Hipertrofia">Hipertrofia</option>
+                                    <option value="Rehabilitación">Rehabilitación</option>
+                                </select>
+                                <textarea id="routine-description" placeholder="Descripción detallada de los ejercicios"
+                                    class="w-full p-3 rounded-lg bg-gray-700 border border-gray-600 focus:ring-megagym focus:border-megagym transition placeholder-gray-400 text-white" rows="3"></textarea>
+                                
+                                <button type="submit" class="p-3 bg-megagym hover:bg-orange-600 text-white font-bold rounded-lg transition duration-200">
+                                    <i data-lucide="plus" class="w-5 h-5 inline-block mr-1"></i> Guardar Rutina
+                                </button>
+                            </form>
+                        </div>
+
+                        <h2 class="text-3xl font-bold mb-6 flex items-center">
+                            <i data-lucide="list-ordered" class="w-6 h-6 mr-2 text-megagym"></i>
+                            Rutinas Disponibles
+                        </h2>
+                        <div id="routines-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            <!-- La lista de rutinas se renderizará aquí -->
+                            <div class="animate-pulse bg-gray-800 p-5 rounded-xl h-32"></div>
+                            <div class="animate-pulse bg-gray-800 p-5 rounded-xl h-32"></div>
+                        </div>
+                    </div>
+                `,
+                sidebar: true
+            },
+            reports: {
+                title: "Reportes",
+                icon: "bar-chart-3",
+                content: `
+                    <div class="py-10 px-4">
+                        <h1 class="text-4xl font-extrabold mb-2">Reportes y Análisis</h1>
+                        <p class="text-gray-400 mb-8">Indicadores clave de rendimiento (KPIs) y finanzas en tiempo real.</p>
+
+                        <h2 class="text-3xl font-bold mb-6 flex items-center">
+                            <i data-lucide="clipboard-list" class="w-6 h-6 mr-2 text-megagym"></i>
+                            Métricas Clave
+                        </h2>
+
+                        <div id="reports-kpis" class="grid md:grid-cols-3 gap-6">
+                            <!-- KPI 1: Ventas Totales -->
+                            <div class="bg-gray-800 p-5 rounded-xl flex items-center space-x-4 transition duration-150 hover:ring-2 hover:ring-megagym/50">
+                                <i data-lucide="dollar-sign" class="w-8 h-8 p-2 rounded-full bg-green-900 text-green-400"></i>
+                                <div>
+                                    <p class="text-sm text-gray-400">Ventas (Últimos 30 días)</p>
+                                    <p class="text-3xl font-extrabold text-white">$12,450</p>
+                                </div>
+                            </div>
+                            <!-- KPI 2: Clientes Activos -->
+                            <div class="bg-gray-800 p-5 rounded-xl flex items-center space-x-4 transition duration-150 hover:ring-2 hover:ring-megagym/50">
+                                <i data-lucide="users" class="w-8 h-8 p-2 rounded-full bg-blue-900 text-blue-400"></i>
+                                <div>
+                            <p class="text-sm text-gray-400">Clientes Activos</p>
+                            <p class="text-3xl font-extrabold text-white">174</p>
+                                </div>
+                            </div>
+                            <!-- KPI 3: Membresías por Vencer -->
+                            <div class="bg-gray-800 p-5 rounded-xl flex items-center space-x-4 transition duration-150 hover:ring-2 hover:ring-megagym/50">
+                                <i data-lucide="calendar-off" class="w-8 h-8 p-2 rounded-full bg-red-900 text-red-400"></i>
+                                <div>
+                            <p class="text-sm text-gray-400">Membresías por Vencer (7 días)</p>
+                            <p class="text-3xl font-extrabold text-white">12</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-10 bg-dark-card p-6 rounded-xl shadow-xl">
+                            <h3 class="text-2xl font-bold mb-4 flex items-center">
+                                <i data-lucide="activity" class="w-6 h-6 mr-2 text-megagym"></i>
+                                Flujo de Caja y Rendimiento
+                            </h3>
+                            <p class="text-gray-400">Aquí se mostrarían gráficos y tablas detalladas de finanzas y retención de clientes.</p>
+                        </div>
+                    </div>
+                `,
+                sidebar: true
+            }
+        };
+
+
+        /**
+         * Maneja la navegación y la carga de contenido.
+         * @param {string} pageKey La clave de la página a mostrar ('goals', 'clients', etc.).
+         */
+        window.showPage = (pageKey) => {
+            const pageConfig = PAGES[pageKey];
+            if (!pageConfig) return;
+
+            const container = document.getElementById('app-container');
+            
+            // 1. Manejar la desuscripción de todos los listeners de Firestore anteriores
+            [unsubscribeGoals, unsubscribeClients, unsubscribeMemberships, unsubscribeProducts, unsubscribeRoutines].forEach(unsubscribe => {
+                if (unsubscribe) unsubscribe();
+            });
+            unsubscribeGoals = unsubscribeClients = unsubscribeMemberships = unsubscribeProducts = unsubscribeRoutines = null;
+
+            // 2. Renderizar el contenedor principal (sidebar solo si está autenticado)
+            
+            if (window.isAuthenticated) {
+                // Dashboard layout con sidebar
+                container.innerHTML = `
+                    <div class="flex flex-col md:flex-row min-h-[calc(100vh-64px)]">
+                        <div id="sidebar-container" class="md:w-64 bg-dark-card p-4 md:sticky md:top-[64px] h-fit md:min-h-full rounded-xl shadow-lg mb-4 md:mb-0 md:mr-4">
+                            ${Object.keys(PAGES).filter(key => PAGES[key].sidebar).map(key => `
+                                <button onclick="showPage('${key}')" class="w-full flex items-center p-3 my-2 text-left rounded-lg transition duration-150 ${pageKey === key ? 'bg-megagym text-white font-bold shadow-megagym' : 'text-gray-300 hover:bg-gray-700'}">
+                                    <i data-lucide="${PAGES[key].icon}" class="w-5 h-5 mr-3"></i>
+                                    ${PAGES[key].title}
+                                </button>
+                            `).join('')}
+                             <button onclick="logoutUser()" class="w-full flex items-center p-3 my-2 text-left rounded-lg transition duration-150 text-red-400 hover:bg-gray-700">
+                                <i data-lucide="log-out" class="w-5 h-5 mr-3"></i> Cerrar Sesión
+                            </button>
+                        </div>
+                        <div id="page-content" class="flex-1 min-w-0">
+                            ${pageConfig.content}
+                        </div>
+                    </div>
+                `;
+
+                // 3. Configurar listeners de Firestore si la página lo requiere
+                if (window.currentUserId && window.db) {
+                    if (pageKey === 'goals') {
+                        unsubscribeGoals = setupCollectionListener('goals', renderGoals, 'goals-list');
+                        document.getElementById('new-goal-form').addEventListener('submit', handleNewGoalSubmit);
+                    } else if (pageKey === 'clients') {
+                        unsubscribeClients = setupCollectionListener('clients', renderClients, 'clients-list');
+                        // IMPORTANTE: Definir el listener de búsqueda aquí.
+                        document.getElementById('client-search').addEventListener('input', window.filterClients);
+                    } else if (pageKey === 'memberships') {
+                        unsubscribeMemberships = setupCollectionListener('memberships', renderMemberships, 'memberships-list');
+                    } else if (pageKey === 'products') {
+                        unsubscribeProducts = setupCollectionListener('products', renderProducts, 'products-list');
+                    } else if (pageKey === 'routines') {
+                        unsubscribeRoutines = setupCollectionListener('routines', renderRoutines, 'routines-list');
+                    }
+                }
+            } else {
+                // Landing Page para usuarios no autenticados
+                 container.innerHTML = pageConfig.content;
+            } 
+
+            // 4. Reemplazar iconos de Lucide
+            lucide.createIcons();
+            // Asegurarse de que el scroll esté en la parte superior
+            window.scrollTo(0, 0);
+        };
+        
+        // --- Funciones de Manejadores de Formularios (Mantienen su funcionalidad) ---
+
+        function handleNewGoalSubmit(e) {
+            e.preventDefault();
+            const name = document.getElementById('goal-name').value.trim();
+            const description = document.getElementById('goal-description').value.trim();
+            
+            if (name) {
+                const added = window.addDocument('goals', { name, description, progress: 0 }, "Objetivo agregado con éxito.");
+                if (added) {
+                    document.getElementById('new-goal-form').reset();
+                }
+            } else {
+                showToast("El nombre del objetivo es obligatorio.", 'error');
+            }
+        }
+        
+        window.handleNewClientSubmit = async (e) => {
+            e.preventDefault();
+            
+            // Usando los IDs del modal
+            const form = document.getElementById('new-client-form-modal');
+            const name = document.getElementById('modal-client-name').value.trim();
+            const dni = document.getElementById('modal-client-dni').value.trim();
+            const email = document.getElementById('modal-client-email').value.trim();
+            const phone = document.getElementById('modal-client-phone').value.trim();
+            const dob = document.getElementById('modal-client-dob').value;
+            const membership = document.getElementById('modal-client-membership').value.trim();
+            const amountPaid = parseFloat(document.getElementById('modal-client-amountPaid').value);
+            const paymentMethod = document.getElementById('modal-client-paymentMethod').value.trim();
+            const status = document.getElementById('modal-client-status').value.trim();
+            const startDate = document.getElementById('modal-client-startDate').value;
+            const dueDate = document.getElementById('modal-client-dueDate').value;
+
+
+            if (name && email && membership && !isNaN(amountPaid)) {
+                const added = await window.addDocument('clients', { 
+                    name, 
+                    dni, 
+                    email, 
+                    phone, 
+                    dob,
+                    membership, 
+                    amountPaid,
+                    paymentMethod,
+                    status,
+                    startDate,
+                    oldDueDate: dueDate, // Guardar la fecha de vencimiento inicial
+                }, "Cliente registrado con éxito.");
+                
+                if (added) {
+                    form.reset();
+                    window.closeRegisterClientModal(); // Cerrar el modal después del registro
+                }
+            } else {
+                showToast("Todos los campos obligatorios del cliente deben estar llenos.", 'error');
+            }
+        }
+
+        window.handleNewMembershipSubmit = async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const name = document.getElementById('membership-name').value.trim();
+            const price = parseFloat(document.getElementById('membership-price').value);
+            const durationDays = parseInt(document.getElementById('membership-duration').value, 10);
+            const description = document.getElementById('membership-description').value.trim();
+
+            if (name && !isNaN(price) && price >= 0 && !isNaN(durationDays) && durationDays > 0) {
+                const added = await window.addDocument('memberships', { name, price, durationDays, description }, "Plan de Membresía creado con éxito.");
+                if (added) {
+                    form.reset();
+                }
+            } else {
+                showToast("Revisa los campos de Membresía. Precio y Duración deben ser números válidos.", 'error');
+            }
+        }
+
+        window.handleNewProductSubmit = async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const name = document.getElementById('product-name').value.trim();
+            const price = parseFloat(document.getElementById('product-price').value);
+            const stock = parseInt(document.getElementById('product-stock').value, 10);
+            const category = document.getElementById('product-category').value.trim();
+            const description = document.getElementById('product-description').value.trim();
+
+            if (name && !isNaN(price) && price >= 0 && !isNaN(stock) && stock >= 0 && category) {
+                const added = await window.addDocument('products', { name, price, stock, category, description }, "Producto añadido al inventario con éxito.");
+                if (added) {
+                    form.reset();
+                }
+            } else {
+                showToast("Revisa los campos de Producto. Asegúrate que precio y stock sean números válidos.", 'error');
+            }
+        }
+
+        window.handleNewRoutineSubmit = async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const name = document.getElementById('routine-name').value.trim();
+            const focus = document.getElementById('routine-focus').value.trim();
+            const description = document.getElementById('routine-description').value.trim();
+
+            if (name && focus) {
+                const added = await window.addDocument('routines', { name, focus, description }, "Rutina guardada con éxito.");
+                if (added) {
+                    form.reset();
+                }
+            } else {
+                showToast("El nombre y el enfoque de la rutina son obligatorios.", 'error');
+            }
+        }
+
+
+        // --- Gestión de Autenticación y UI (REIMPLEMENTADA) ---
+        
+        let isRegisterMode = false;
+
+        window.showAuthModal = () => {
+            document.getElementById('auth-modal').style.display = 'flex';
+            // Asegurarnos de que el modo de inicio de sesión esté por defecto al abrir
+            isRegisterMode = false;
+            window.switchAuthMode();
+            lucide.createIcons();
+        }
+
+        window.closeAuthModal = () => {
+            document.getElementById('auth-modal').style.display = 'none';
+            document.getElementById('auth-form').reset();
+            // Restablecer el modo de inicio de sesión
+            isRegisterMode = false;
+        }
+
+        window.switchAuthMode = () => {
+            isRegisterMode = !isRegisterMode;
+            const title = document.getElementById('auth-title');
+            const submitBtn = document.getElementById('auth-submit-btn');
+            const switchText = document.getElementById('auth-switch-text');
+
+            if (isRegisterMode) {
+                title.textContent = "Regístrate";
+                submitBtn.innerHTML = `<i data-lucide="user-plus" class="w-5 h-5 inline-block mr-1"></i> Registrarme`;
+                switchText.textContent = "¿Ya tienes cuenta?";
+            } else {
+                title.textContent = "Iniciar Sesión";
+                submitBtn.innerHTML = `<i data-lucide="log-in" class="w-5 h-5 inline-block mr-1"></i> Iniciar Sesión`;
+                switchText.textContent = "¿No tienes cuenta?";
+            }
+            lucide.createIcons();
+        }
+
+        window.handleAuth = async (e) => {
+            e.preventDefault();
+            if (!window.auth) return;
+
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value;
+
+            try {
+                if (isRegisterMode) {
+                    // Registro
+                    await createUserWithEmailAndPassword(window.auth, email, password);
+                    showToast("Registro exitoso. ¡Bienvenido!", 'success');
+                } else {
+                    // Login
+                    await signInWithEmailAndPassword(window.auth, email, password);
+                    showToast("Inicio de sesión exitoso.", 'success');
+                }
+                closeAuthModal();
+
+            } catch (error) {
+                console.error("Error de autenticación:", error);
+                let message = "Error desconocido.";
+                if (error.code === 'auth/operation-not-allowed') {
+                     message = "Error: La autenticación por correo y contraseña no está habilitada en la consola de Firebase.";
+                } else if (error.code === 'auth/weak-password') {
+                    message = "La contraseña debe tener al menos 6 caracteres.";
+                } else if (error.code === 'auth/email-already-in-use') {
+                    message = "El correo electrónico ya está registrado.";
+                } else if (error.code === 'auth/invalid-credential' || error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found') {
+                    message = "Credenciales inválidas (correo o contraseña incorrectos).";
+                }
+                showToast(message, 'error');
+            }
+        }
+        
+        window.logoutUser = async () => {
+            if (!window.auth) return;
+            try {
+                // Desuscribir todos los listeners antes de cerrar sesión
+                [unsubscribeGoals, unsubscribeClients, unsubscribeMemberships, unsubscribeProducts, unsubscribeRoutines].forEach(unsubscribe => {
+                    if (unsubscribe) unsubscribe();
+                });
+                unsubscribeGoals = unsubscribeClients = unsubscribeMemberships = unsubscribeProducts = unsubscribeRoutines = null;
+
+                await signOut(window.auth);
+                showToast("Sesión cerrada correctamente.", 'success');
+                // Redirigir a la landing page
+                window.showPage('home'); 
+            } catch (error) {
+                console.error("Error al cerrar sesión:", error);
+                showToast("Error al cerrar sesión.", 'error');
+            }
+        }
+
+        
+        function updateNavUI(user) {
+            const navActions = document.getElementById('nav-actions');
+            
+            if (user) {
+                // Obtener el nombre de usuario de forma segura
+                const userEmail = user.email || 'Anónimo';
+                const userName = userEmail === 'Anónimo' ? 'Anónimo' : userEmail.split('@')[0]; // <-- LÍNEA CORREGIDA
+                
+                // Autenticado: Muestra el nombre y Cerrar Sesión
+                 window.isAuthenticated = true;
+                 navActions.innerHTML = `
+                    <div class="flex items-center space-x-4">
+                        <span class="text-sm text-gray-400 hidden sm:inline">Hola, ${userName}</span>
+                        <button onclick="logoutUser()"
+                                class="p-2 flex items-center bg-gray-700 hover:bg-gray-600 text-red-400 rounded-lg transition">
+                            <i data-lucide="log-out" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                `;
+            } else {
+                // No autenticado: Muestra Iniciar Sesión
+                 window.isAuthenticated = false;
+                 navActions.innerHTML = `
+                    <button onclick="showAuthModal()"
+                            class="p-2 px-4 flex items-center bg-megagym hover:bg-orange-600 text-white font-bold rounded-lg transition">
+                        <i data-lucide="lock" class="w-5 h-5 mr-1"></i> Iniciar Sesión
+                    </button>
+                `;
+            }
+            lucide.createIcons();
+        }
+
+        // --- Notificaciones Toast (sin cambios) ---
+        const toastElement = document.getElementById('toast');
+        let toastTimeout;
+
+        window.showToast = (message, type = 'success') => {
+            clearTimeout(toastTimeout);
+
+            toastElement.textContent = message;
+            toastElement.classList.remove('bg-green-500', 'bg-red-500');
+
+            if (type === 'success') {
+                toastElement.classList.add('bg-green-500');
+            } else {
+                toastElement.classList.add('bg-red-500');
+            }
+            
+            toastElement.classList.remove('translate-x-[150%]');
+            
+            toastTimeout = setTimeout(() => {
+                toastElement.classList.add('translate-x-[150%]');
+            }, 3000);
+        }
+
+        // --- Inicialización (Modificada para usar onAuthStateChanged) ---
+
+        async function initializeApp() {
+            if (!window.auth) {
+                console.error("No se pudo inicializar la autenticación. La aplicación solo puede mostrar la estructura.");
+                window.showPage('home'); 
+                return;
+            }
+            
+            // 1. Manejo inicial del token (si existe) o anónimo
+            try {
+                 if (initialAuthToken) {
+                    await signInWithCustomToken(window.auth, initialAuthToken).catch(e => {
+                        // Si falla el token, intentamos anónimo
+                        console.warn("Fallo al iniciar sesión con token, usando anónimo:", e);
+                        signInAnonymously(window.auth); 
+                    });
+                } else if (!window.auth.currentUser) {
+                    // Si no hay token ni usuario, firmamos anónimamente para tener un UID inicial.
+                    await signInAnonymously(window.auth);
+                }
+            } catch (error) {
+                console.error("Error fatal en la autenticación anónima:", error);
+            }
+
+            // 2. Configurar el listener de estado de autenticación
+            onAuthStateChanged(window.auth, (user) => {
+                const wasAuthenticated = !!window.currentUserId;
+
+                if (user) {
+                    window.currentUserId = user.uid;
+                    updateNavUI(user);
+                    
+                    // Si el usuario acaba de iniciar sesión, redirigir al dashboard
+                    if (!wasAuthenticated) {
+                        window.showPage('goals'); 
+                    }
+                } else {
+                    window.currentUserId = null;
+                    updateNavUI(null);
+                    // Redirigir a la landing page si se cierra sesión
+                    if (wasAuthenticated) {
+                         window.showPage('home');
+                    } else {
+                        // Cargar la página inicial si es la primera carga y no hay usuario
+                         window.showPage('home');
+                    }
+                }
+            });
+            
+        }
+
+        // Ejecutar la inicialización
+        window.onload = initializeApp;
+
+    </script>
+</body>
+</html>
